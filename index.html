@@ -555,6 +555,38 @@
   table.tt-grid thead tr:nth-child(2) th { border-top: 2px solid #5b7aa6 !important; }
   table.tt-grid tbody tr:first-child td { border-top: 2px solid #5b7aa6 !important; }
   table.tt-grid tbody tr.row-break-top td { border-top: 2px solid #5b7aa6 !important; }
+  table.tt-grid tbody tr.row-break-band td {
+    border-top: 2px solid #5b7aa6 !important;
+    border-bottom: 2px solid #5b7aa6 !important;
+    padding: 3px 5px;
+    line-height: 1.18;
+  }
+  table.tt-grid tbody tr.row-break-band td.col-time {
+    background: #e8eef6;
+    color: var(--navy);
+    font-size: 0.70rem;
+    padding: 3px 7px;
+  }
+  table.tt-grid tbody tr.row-break-band td.break-cell {
+    background: #eef3f8;
+    color: #475569;
+    font-weight: 700;
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+  }
+  table.tt-grid tbody tr.row-break-band td.break-lunch {
+    background: #e6eef7;
+    color: var(--navy);
+  }
+  table.tt-grid tbody tr.row-break-band td.break-spec {
+    background: #fef6e4;
+    color: #b45309;
+    letter-spacing: 0.02em;
+    font-size: 0.69rem;
+  }
+  table.tt-grid tbody tr.row-break-band td.col-total {
+    background: #eef3f8;
+  }
   table.tt-grid tbody tr.row-daily-invig td { border-top: 2px solid #5b7aa6 !important; }
   table.tt-grid tbody tr:last-child td { border-bottom: 2px solid #5b7aa6 !important; }
   .week-pill-sep { width: 2px; background: rgba(27, 54, 93, 0.35); border-radius: 2px; margin: 4px 3px; align-self: stretch; }
@@ -930,6 +962,21 @@
     table.tt-grid thead th.col-total { border-left: 2px solid #5b7aa6 !important; }
     table.tt-grid td.week-sep { border-right: 2px solid #5b7aa6 !important; }
     table.tt-grid tbody tr.row-break-top td { border-top: 2px solid #5b7aa6 !important; }
+    table.tt-grid tbody tr.row-break-band td {
+      border-top: 2px solid #5b7aa6 !important;
+      border-bottom: 2px solid #5b7aa6 !important;
+      padding: 1px 2px;
+      font-size: 5.4pt;
+      line-height: 1.06;
+    }
+    table.tt-grid tbody tr.row-break-band td.col-time {
+      padding: 1px 3.5px;
+      font-size: 5.4pt;
+    }
+    table.tt-grid tbody tr.row-break-band td.col-time div {
+      font-size: 5.2pt !important;
+      line-height: 1.06;
+    }
     table.tt-grid th.col-total, table.tt-grid td.col-total {
       width: 1%;
       white-space: nowrap;
@@ -1484,11 +1531,40 @@ function renderTimetableGrid() {
   }
   html += `</tr></thead><tbody>`;
 
+  const GRID_BREAKS = {
+    3: { zh: "小息", bandZh: "小 息", en: "Recess", reg: "9:45 – 10:05", spec: "9:05 – 9:25", isLunch: false },
+    5: { zh: "小息", bandZh: "小 息", en: "Recess", reg: "11:25 – 11:40", spec: "10:25 – 10:35", isLunch: false },
+    7: { zh: "午膳", bandZh: "午 膳", en: "Lunch", reg: "13:00 – 14:15", spec: "11:35 – 11:45", isLunch: true },
+  };
+
   for (let pIdx = 0; pIdx < 10; pIdx++) {
+    const brk = GRID_BREAKS[pIdx];
+    if (brk) {
+      const bName = state.lang === "en" ? brk.en : brk.zh;
+      const bandLabel = state.lang === "en" ? brk.en : brk.bandZh;
+      const specTxt = state.lang === "en"
+        ? (brk.isLunch ? `Spec. Recess ${brk.spec}` : `Spec. ${brk.spec}`)
+        : (brk.isLunch ? `特別小息 ${brk.spec}` : `特別 ${brk.spec}`);
+      const lunchCls = brk.isLunch ? " break-lunch" : "";
+      html += `<tr class="row-break-band"><td class="col-time tabular"><div>${esc(bName)} <span class="time-nowrap" style="font-weight:500;">${esc(brk.reg)}</span></div><div class="spec-time-text">(${esc(specTxt)})</div></td>`;
+      if (brk.isLunch) {
+        const specRecessLabel = state.lang === "en" ? "Recess (Spec.)" : "小息 (特別)";
+        html += `<td colspan="3" class="break-cell break-lunch week-sep">${esc(bandLabel)}</td>`;
+        html += `<td colspan="2" class="break-cell break-lunch">${esc(bandLabel)}</td>`;
+        html += `<td class="break-cell break-spec week-sep">${esc(specRecessLabel)}</td>`;
+        html += `<td colspan="5" class="break-cell break-lunch">${esc(bandLabel)}</td>`;
+      } else {
+        html += `<td colspan="3" class="break-cell${lunchCls} week-sep">${esc(bandLabel)}</td>`;
+        html += `<td colspan="3" class="break-cell${lunchCls} week-sep">${esc(bandLabel)}</td>`;
+        html += `<td colspan="5" class="break-cell${lunchCls}">${esc(bandLabel)}</td>`;
+      }
+      html += `<td class="col-total"></td></tr>`;
+    }
+
     const pm = APP_DATA.periods[pIdx];
     const pName = state.lang === "en" ? pm.en : pm.zh;
     const specLabel = state.lang === "en" ? `Spec. ${pm.spec}` : `特別 ${pm.spec}`;
-    const breakCls = (pIdx === 1 || pIdx === 3 || pIdx === 5 || pIdx === 7) ? ` class="row-break-top"` : "";
+    const breakCls = (pIdx === 1) ? ` class="row-break-top"` : "";
     html += `<tr${breakCls}><td class="col-time tabular"><div>${esc(pName)}</div><div style="font-weight:500;font-size:0.73rem;"><span class="time-nowrap">${esc(pm.reg)}</span></div><div class="spec-time-text">(${esc(specLabel)})</div></td>`;
 
     for (let dIdx = 0; dIdx < 11; dIdx++) {
